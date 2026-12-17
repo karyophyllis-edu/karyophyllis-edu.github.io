@@ -6,6 +6,7 @@
 <title>BIO Flashcards — Βιολογία Λυκείου</title>
 <meta name="description" content="Flashcards Βιολογίας Λυκείου με επανάληψη Leitner.">
 <meta name="author" content="Δρ. Δημοσθένης Καρυοφύλλης — karyophyllis.com">
+<meta name="robots" content="noindex">
 
 <!-- Εφαρμογή αρχικής οθόνης (iOS / Android) -->
 <meta name="theme-color" content="#0a0f1a">
@@ -319,6 +320,21 @@ textarea {
 .kv dt { color: var(--text2); }
 .kv dd { margin: 0; }
 
+/* ---------- Πρόσβαση / αναφορές (v1.1) ---------- */
+.code-input {
+  width: 100%; min-height: 48px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--surf2); color: var(--text); font-size: 18px; font-weight: 600; letter-spacing: .08em;
+  text-transform: uppercase; text-align: center;
+}
+.code-input:focus { outline: 2px solid var(--cyan); outline-offset: 1px; }
+.code-input::placeholder { text-transform: none; letter-spacing: normal; font-weight: 400; color: var(--text3); }
+.report-link { display: block; margin: 10px auto 0; background: none; border: 0; color: var(--text3); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; padding: 6px 10px; }
+.report-box { margin-top: 12px; border: 1px solid rgba(245,158,11,.45); background: rgba(245,158,11,.06); border-radius: 14px; padding: 14px; }
+.report-box h3 { margin: 0 0 8px; font-size: 15px; }
+.report-box textarea { min-height: 80px; font-family: inherit; word-break: normal; }
+.report-box .chips { margin-bottom: 10px; }
+.source-note { font-size: 11px; color: var(--text3); }
+
 /* ---------- Φόρτωση ---------- */
 .loading { display: grid; place-items: center; min-height: 50vh; color: var(--text2); gap: 14px; text-align: center; }
 .spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--surf2); border-top-color: var(--cyan); animation: spin .8s linear infinite; }
@@ -342,6 +358,7 @@ textarea {
   </div>
   <div class="top-actions">
     <span id="draftBadge" class="badge rose" hidden>ΠΡΟΧΕΙΡΑ</span>
+    <span id="pilotBadge" class="badge amber" hidden>ΠΙΛΟΤΙΚΗ</span>
     <button class="icon-btn" data-action="settings" aria-label="Ρυθμίσεις">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
     </button>
@@ -353,11 +370,11 @@ textarea {
 <script>
 'use strict';
 /* =============================================================
-   BIO Flashcards v1.0 — Φάση 2 (ανώνυμη / δημόσια έκδοση)
+   BIO Flashcards v1.1 — πιλοτική έκδοση (κωδικός πρόσβασης, αναφορές καρτών)
    ============================================================= */
 
 /* ---------- Ρυθμίσεις εγκατάστασης ---------- */
-const APP_VERSION = '1.0';
+const APP_VERSION = '1.1';
 const MODE = 'public';                 // Φάση 4: 'student'
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbwQk7NpU0FuMqOiEX7tQ19HHT3NmE0Uv8q94b14uYV0Tf0M8OgA930kJC5n89tWO46I/exec';
 
@@ -378,11 +395,12 @@ const params = new URLSearchParams(location.search);
 const DRAFT = params.get('draft') === '1';
 const DRAFT_KEY = params.get('key') || '';
 const NS = 'bioflash_v1_' + (DRAFT ? 'draft_' : '');
+const ACCESS_KEY = 'bioflash_v1_access_code';
 const K = {
   progress: NS + 'progress',
   settings: NS + 'settings',
   daily:    NS + 'daily',
-  cards:    NS + 'cards',
+  cards:    NS + 'cards_',          // + λειτουργία πρόσβασης (public / pilot)
   ui:       NS + 'ui',
   a2hs:     'bioflash_v1_a2hs_dismissed'
 };
@@ -449,8 +467,15 @@ const S = {
   a2hsHidden: false, a2hsForce: false,
   saveFailed: false,
   flash: null,             // {target, text, kind}
-  exportCode: ''
+  exportCode: '',
+  code: '',                // κωδικός πιλότου (τοπικά)
+  codeMsg: '',             // μήνυμα για τον κωδικό
+  report: null             // {id, cat, text, sending, done, err}
 };
+const REPORT_CATS = ['Λάθος στο περιεχόμενο', 'Τυπογραφικό', 'Δεν καταλαβαίνω την απάντηση', 'Άλλο'];
+function cardsKey() { return K.cards + (DRAFT ? 'draft' : (S.code ? 'pilot' : 'public')); }
+function isPilot() { return !DRAFT && !!S.code && !!S.meta && S.meta.access === 'pilot'; }
+function normCode(s) { return String(s || '').replace(/\s+/g, '').toUpperCase().slice(0, 40); }
 
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
@@ -518,6 +543,7 @@ async function fetchCards() {
   if (!/^https:\/\//.test(GAS_URL)) throw new Error('Δεν έχει οριστεί το GAS_URL μέσα στο αρχείο HTML.');
   const u = new URL(GAS_URL);
   if (DRAFT) { u.searchParams.set('draft', '1'); u.searchParams.set('key', DRAFT_KEY); }
+  else if (S.code) u.searchParams.set('code', S.code);
   if (params.get('nocache') === '1') u.searchParams.set('nocache', '1');
   const ctrl = ('AbortController' in window) ? new AbortController() : null;
   const timer = ctrl ? setTimeout(function () { ctrl.abort(); }, FETCH_TIMEOUT_MS) : null;
@@ -527,9 +553,30 @@ async function fetchCards() {
     let data;
     try { data = await r.json(); }
     catch (e) { throw new Error('Μη έγκυρη απάντηση. Ελέγξτε ότι το web app έχει πρόσβαση «Anyone».'); }
+    if (data && data.errorCode === 'bad_code') { const be = new Error(data.error || 'Μη έγκυρος κωδικός πρόσβασης.'); be.badCode = true; throw be; }
     if (!data || data.ok !== true) throw new Error((data && data.error) || 'Μη έγκυρη απάντηση διακομιστή.');
     if (!Array.isArray(data.cards)) throw new Error('Η απάντηση δεν περιέχει κάρτες.');
     return data;
+  } catch (e) {
+    if (e && e.name === 'AbortError') throw new Error('Λήξη χρόνου σύνδεσης.');
+    throw e;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+async function sendReport(rp) {
+  const ctrl = ('AbortController' in window) ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(function () { ctrl.abort(); }, FETCH_TIMEOUT_MS) : null;
+  try {
+    const r = await fetch(GAS_URL, Object.assign({
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // χωρίς CORS preflight
+      body: JSON.stringify({ action: 'feedback', code: S.code, id: rp.id, cat: rp.cat, text: rp.text, app: APP_VERSION })
+    }, ctrl ? { signal: ctrl.signal } : {}));
+    let data = null;
+    try { data = await r.json(); } catch (e) { /* τίποτα */ }
+    if (!data || data.ok !== true) throw new Error((data && data.error) || 'Η αποστολή απέτυχε.');
   } catch (e) {
     if (e && e.name === 'AbortError') throw new Error('Λήξη χρόνου σύνδεσης.');
     throw e;
@@ -554,7 +601,7 @@ function setCards(data) {
   });
   S.cards = cards;
   S.byId = byId;
-  S.meta = { generated: data.generated || '', draft: !!data.draft, version: data.version || '' };
+  S.meta = { generated: data.generated || '', draft: !!data.draft, version: data.version || '', access: str(data.access || (data.draft ? 'draft' : 'public')) };
   S.warnings = Array.isArray(data.warnings) ? data.warnings.map(str) : [];
   // Αφαίρεση επιλογών φίλτρων που δεν υπάρχουν πια
   ['grade', 'chapter'].forEach(function (d) {
@@ -799,6 +846,7 @@ function go(view) {
 function render() {
   document.body.classList.toggle('in-study', S.view === 'study');
   document.getElementById('draftBadge').hidden = !DRAFT;
+  document.getElementById('pilotBadge').hidden = !isPilot();
   const v = document.getElementById('view');
   const fn = VIEWS[S.view] || VIEWS.home;
   v.innerHTML = fn();
@@ -829,6 +877,9 @@ function bannersHtml() {
     h += '<div class="notice warn"><strong>Εκτός σύνδεσης:</strong> εμφανίζονται οι κάρτες της τελευταίας φόρτωσης. <span class="muted small">(' + esc(S.offlineMsg) + ')</span>' +
       '<div class="btn-row"><button class="btn" data-action="reload">Δοκιμή ξανά</button></div></div>';
   }
+  if (S.codeMsg && !DRAFT) {
+    h += '<div class="notice warn">' + esc(S.codeMsg) + '</div>';
+  }
   if (DRAFT) {
     const issues = [];
     S.warnings.forEach(function (w) { issues.push(w); });
@@ -858,8 +909,14 @@ const VIEWS = {
     let h = '<main>' + bannersHtml();
 
     if (!S.cards.length) {
-      h += '<div class="card center"><div style="font-weight:700;margin-bottom:6px">Δεν υπάρχουν ακόμη εγκεκριμένες κάρτες.</div>' +
-        '<div class="muted small">Οι κάρτες θα εμφανιστούν εδώ μόλις εγκριθούν.</div></div>';
+      if (DRAFT || isPilot()) {
+        h += '<div class="card center"><div style="font-weight:700;margin-bottom:6px">Δεν υπάρχουν ακόμη εγκεκριμένες κάρτες.</div>' +
+          '<div class="muted small">Οι κάρτες θα εμφανιστούν εδώ μόλις εγκριθούν.</div></div>';
+      } else {
+        h += '<section class="card"><h2>Πρόσβαση</h2>' +
+          '<div class="small muted" style="margin-bottom:12px">Η εφαρμογή είναι σε δοκιμαστική λειτουργία για μαθητές. Αν έχετε κωδικό πρόσβασης, πληκτρολογήστε τον εδώ.</div>' +
+          codeFormHtml() + '</section>';
+      }
       return h + footHtml() + '</main>';
     }
 
@@ -961,6 +1018,8 @@ const VIEWS = {
     }
     h += '</article>';
 
+    if (isPilot()) h += reportHtml(c);
+
     if (DRAFT) {
       const issues = cardIssues(c);
       h += '<div class="draft-meta"><div><code>' + esc(c.id) + '</code> · ' + esc(c.status) + ' · πηγή: ' + esc(c.source || '—') + '</div>' +
@@ -969,7 +1028,8 @@ const VIEWS = {
     }
     h += '</div>';
 
-    // Γραμμή ενεργειών
+    // Γραμμή ενεργειών (κρυφή όσο συμπληρώνεται αναφορά)
+    if (S.report && S.report.id === c.id && !S.report.done) return h + '<div style="height:24px"></div>';
     h += '<div class="actionbar"><div class="inner">';
     if (!s.revealed) {
       h += '<button class="btn primary block" style="min-height:58px;font-size:16px" data-action="reveal">Δείξε απάντηση</button>';
@@ -1058,10 +1118,23 @@ const VIEWS = {
       '<textarea id="importBox" placeholder="BIOFLASH1:…" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Κωδικός για εισαγωγή"></textarea>' +
       '<div class="btn-row" style="margin-top:10px"><button class="btn primary" data-action="do-import">Εισαγωγή</button></div>' + msg('import') + '</section>';
 
+    // Πρόσβαση
+    if (!DRAFT) {
+      h += '<section class="card"><h2>Κωδικός πρόσβασης</h2>';
+      if (S.code) {
+        h += '<div class="small" style="margin-bottom:10px">Ενεργός κωδικός: <strong>' + esc(S.code) + '</strong></div>' +
+          '<button class="btn" data-action="code-remove">Αφαίρεση κωδικού</button>';
+      } else {
+        h += codeFormHtml();
+      }
+      h += '</section>';
+    }
+
     // Πληροφορίες
     h += '<section class="card"><h2>Πληροφορίες</h2><dl class="kv">' +
       '<dt>Δημιουργός</dt><dd>Δρ. Δημοσθένης Καρυοφύλλης<br><a href="https://karyophyllis.com" target="_blank" rel="noopener" style="color:var(--cyan2)">karyophyllis.com</a></dd>' +
-      '<dt>Έκδοση</dt><dd>flashcards v' + APP_VERSION + (DRAFT ? ' · πρόχειρα' : '') + '</dd>' +
+      '<dt>Έκδοση</dt><dd>flashcards v' + APP_VERSION + (DRAFT ? ' · πρόχειρα' : isPilot() ? ' · πιλοτική' : '') + '</dd>' +
+      '<dt>Πηγή κειμένων</dt><dd>' + SOURCE_TEXT + '</dd>' +
       '<dt>Κάρτες</dt><dd>' + S.cards.length + '</dd>' +
       '<dt>Πρόοδος</dt><dd>' + nProg + ' κάρτες' + (nProg !== nKnown ? ' (' + (nProg - nKnown) + ' δεν υπάρχουν πια στο σύνολο)' : '') + '</dd>' +
       '<dt>Αποθήκευση</dt><dd>' + (Store.ok ? (S.saveFailed ? 'σφάλμα εγγραφής' : 'τοπικά στη συσκευή') : 'μη διαθέσιμη') + '</dd>' +
@@ -1083,7 +1156,36 @@ const VIEWS = {
 function footHtml() {
   return '<div class="foot">' +
     '<div class="author">Δρ. Δημοσθένης Καρυοφύλλης · Βιολόγος · <a href="https://karyophyllis.com" target="_blank" rel="noopener">karyophyllis.com</a></div>' +
-    '<div>flashcards v' + APP_VERSION + (DRAFT ? ' · πρόχειρα' : '') + ' · ' + S.cards.length + ' κάρτες</div></div>';
+    '<div>flashcards v' + APP_VERSION + (DRAFT ? ' · πρόχειρα' : isPilot() ? ' · πιλοτική' : '') + ' · ' + S.cards.length + ' κάρτες</div>' +
+    (S.cards.length ? '<div class="source-note">Πηγή κειμένων: ' + SOURCE_TEXT + '</div>' : '') + '</div>';
+}
+
+const SOURCE_TEXT = 'Βιολογία Γ΄ Γενικού Λυκείου, Ομάδα Προσανατολισμού, Τεύχη Α΄ και Β΄ (ΙΤΥΕ «Διόφαντος»). Οι σελίδες αναφέρονται στο σχολικό βιβλίο.';
+
+function codeFormHtml() {
+  return '<input id="codeBox" class="code-input" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="π.χ. BIO-7KQM" aria-label="Κωδικός πρόσβασης">' +
+    '<div class="btn-row" style="margin-top:10px"><button class="btn primary" data-action="code-submit">Είσοδος</button></div>';
+}
+
+function reportHtml(c) {
+  const rp = S.report;
+  if (!rp || rp.id !== c.id) {
+    return '<button class="report-link" data-action="report-open">Βρήκατε λάθος ή έχετε απορία σε αυτή την κάρτα;</button>';
+  }
+  if (rp.done) {
+    return '<div class="report-box"><div style="color:var(--green2);font-weight:600">Ευχαριστούμε! Η αναφορά στάλθηκε.</div>' +
+      '<div class="btn-row" style="margin-top:10px"><button class="btn" data-action="report-cancel">Κλείσιμο</button></div></div>';
+  }
+  let h = '<div class="report-box"><h3>Αναφορά για την κάρτα</h3><div class="chips">';
+  REPORT_CATS.forEach(function (cat, i) {
+    h += '<button class="chip" data-action="report-cat" data-i="' + i + '" aria-pressed="' + (rp.cat === cat) + '">' + esc(cat) + '</button>';
+  });
+  h += '</div><textarea id="reportText" maxlength="1000" placeholder="Τι παρατηρήσατε; (προαιρετικό, εκτός από «Άλλο»)" aria-label="Σχόλιο">' + esc(rp.text || '') + '</textarea>' +
+    (rp.err ? '<div class="msg err">' + esc(rp.err) + '</div>' : '') +
+    '<div class="btn-row" style="margin-top:10px"><button class="btn ghost" data-action="report-cancel">Άκυρο</button>' +
+    '<button class="btn primary" data-action="report-send"' + (rp.sending || !rp.cat ? ' disabled' : '') + '>' + (rp.sending ? 'Αποστολή…' : 'Αποστολή') + '</button></div>' +
+    '<div class="small muted" style="margin-top:8px">Στέλνεται μόνο το id της κάρτας και το σχόλιό σας, χωρίς όνομα.</div></div>';
+  return h;
 }
 
 /* ---------- Εξαγωγή / εισαγωγή ---------- */
@@ -1134,6 +1236,10 @@ async function copyText(t, ta) {
 }
 
 /* ---------- Ενέργειες ---------- */
+function keepReportText() {
+  const t = document.getElementById('reportText');
+  if (t && S.report) S.report.text = t.value.slice(0, 1000);
+}
 function flash(target, text, kind) { S.flash = { target: target, text: text, kind: kind }; render(); }
 
 const ACTIONS = {
@@ -1150,8 +1256,9 @@ const ACTIONS = {
     const a = document.getElementById('answer');
     if (a && a.scrollIntoView) a.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   },
-  'rate': function (el) { rate(el.getAttribute('data-g')); },
+  'rate': function (el) { S.report = null; rate(el.getAttribute('data-g')); },
   'exit': function () {
+    S.report = null;
     if (S.session && S.session.st.firsts) finishSession();
     else { S.session = null; go('home'); }
   },
@@ -1216,6 +1323,52 @@ const ACTIONS = {
     if (res.bad) m += ' Παραλείφθηκαν ' + res.bad + ' μη έγκυρες εγγραφές.';
     flash('import', m, 'ok');
   },
+  'code-submit': async function () {
+    const box = document.getElementById('codeBox');
+    const code = normCode(box && box.value);
+    if (!code) return;
+    S.code = code;
+    persist(ACCESS_KEY, code);
+    S.codeMsg = '';
+    S.view = 'loading';
+    render();
+    await loadCards(false);
+  },
+  'code-remove': async function () {
+    if (!window.confirm('Να αφαιρεθεί ο κωδικός πρόσβασης από αυτή τη συσκευή; Η πρόοδός σας δεν σβήνεται.')) return;
+    S.code = '';
+    Store.del(ACCESS_KEY);
+    S.codeMsg = '';
+    S.view = 'loading';
+    render();
+    await loadCards(false);
+  },
+  'report-open': function () {
+    const it = currentItem();
+    if (!it) return;
+    S.report = { id: it.id, cat: '', text: '', sending: false, done: false, err: '' };
+    render();
+  },
+  'report-cat': function (el) {
+    if (!S.report) return;
+    keepReportText();
+    S.report.cat = REPORT_CATS[Number(el.getAttribute('data-i'))] || '';
+    S.report.err = '';
+    render();
+  },
+  'report-cancel': function () { S.report = null; render(); },
+  'report-send': async function () {
+    const rp = S.report;
+    if (!rp || rp.sending || !rp.cat) return;
+    keepReportText();
+    if (rp.cat === 'Άλλο' && !rp.text.trim()) { rp.err = 'Γράψτε ένα σύντομο σχόλιο.'; return render(); }
+    rp.sending = true; rp.err = '';
+    render();
+    try { await sendReport(rp); rp.done = true; }
+    catch (e) { rp.err = (e && e.message) || 'Η αποστολή απέτυχε.'; }
+    rp.sending = false;
+    if (S.report === rp) render();
+  },
   'reset': function () {
     if (!window.confirm('Να διαγραφεί όλη η πρόοδος σε αυτή τη συσκευή; Δεν αναιρείται.')) return;
     S.progress = {};
@@ -1235,7 +1388,12 @@ document.addEventListener('click', function (ev) {
 });
 
 document.addEventListener('keydown', function (ev) {
+  if (ev.key === 'Enter' && ev.target && ev.target.id === 'codeBox') { ev.preventDefault(); ACTIONS['code-submit'](); }
+});
+
+document.addEventListener('keydown', function (ev) {
   if (S.view !== 'study' || !S.session) return;
+  if (S.report && !S.report.done) return;
   const tag = (ev.target && ev.target.tagName) || '';
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
   if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
@@ -1254,26 +1412,45 @@ document.addEventListener('keydown', function (ev) {
 });
 
 /* ---------- Εκκίνηση ---------- */
-async function init() {
-  loadLocal();
-  const cached = Store.get(K.cards);
+async function loadCards(useCache) {
+  S.offline = false; S.loadError = '';
+  const cached = useCache ? Store.get(cardsKey()) : null;
   const hasCache = !!(cached && Array.isArray(cached.cards));
   if (hasCache) { setCards(cached); S.view = 'home'; }
+  else if (!useCache) { S.cards = []; S.byId = {}; S.meta = null; }
   render();
 
   try {
     const data = await fetchCards();
-    persist(K.cards, data);
+    persist(cardsKey(), data);
     setCards(data);
-    S.offline = false;
-    S.loadError = '';
   } catch (err) {
+    if (err && err.badCode) {
+      // Λάθος ή ακυρωμένος κωδικός: επιστροφή στη δημόσια λειτουργία.
+      S.code = '';
+      Store.del(ACCESS_KEY);
+      S.codeMsg = 'Ο κωδικός πρόσβασης δεν είναι έγκυρος. Ελέγξτε τον και δοκιμάστε ξανά.';
+      return loadCards(true);
+    }
     const msg = (err && err.message) || 'Άγνωστο σφάλμα';
     if (hasCache) { S.offline = true; S.offlineMsg = msg; }
     else S.loadError = msg;
   }
   if (S.view === 'loading') S.view = S.loadError ? 'error' : 'home';
   if (S.view !== 'study') render();   // μη διακοπή συνεδρίας που ήδη τρέχει
+}
+
+async function init() {
+  loadLocal();
+  // Κωδικός από σύνδεσμο (?code=...) → αποθήκευση και αφαίρεση από τη διεύθυνση
+  const urlCode = normCode(params.get('code'));
+  if (urlCode && !DRAFT) {
+    persist(ACCESS_KEY, urlCode);
+    try { params.delete('code'); history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '') + location.hash); } catch (e) { /* τίποτα */ }
+  }
+  const saved = Store.get(ACCESS_KEY);
+  S.code = DRAFT ? '' : normCode(typeof saved === 'string' ? saved : '');
+  await loadCards(true);
 }
 init();
 </script>
